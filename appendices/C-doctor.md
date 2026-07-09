@@ -44,13 +44,19 @@ code.
 | WSL2: `/mnt/c` not writable | AC-6 | escaped/unsandboxed agent cannot write the Windows profile; FAIL at tier 3 |
 | WSL2: working dir not on DrvFS | AC-6 | repos on ext4 — boundary + performance |
 | WSL2: interop-inside-plain-bwrap probe (v0.2, empirical) | SC-39 | plain bwrap does **not** block the interop socket (tested Jul 2026); warns to disable interop and install the seccomp filter |
+| WSL2: Zone.Identifier ADS artifacts (v0.2) | SI-12 | Windows→WSL file transfer leaves `*:Zone.Identifier` provenance files; WARN so they aren't committed ([DrvFS quirks](../wsl-security.md#drvfs-quirks)) |
 | WSL1 / native Windows / unknown | SC-39 | no sandbox support; tier ceilings per [quickstarts](../quickstart/windows-native.md) |
+
+The AppArmor row reads the actual `kernel.apparmor_restrict_unprivileged_userns`
+sysctl, so it is correct on any distro — it simply no-warns where the key is
+absent (e.g. Pengwin/Debian, where the guide was built). The "Ubuntu 24.04+"
+label names the common trigger, not a distro dependency.
 
 ### Section 2 — Claude Code config (CM-6, AC-6, AC-3, SC-39)
 
 | Check | Control | Why |
 |---|---|---|
-| `claude` installed | CM-6 | the reference implementation is present |
+| `claude` installed **and Linux-native** (v0.2) | SC-39, CM-6 | FAILs if `command -v claude` resolves under `/mnt/` — the Windows build drives Linux over interop, bypassing Linux sandbox/permission enforcement ([WSL2 security](../wsl-security.md#drvfs-quirks)) |
 | managed-settings.json detection (v0.2) | CM-6 | INFO today; the [enforcement point](../future-enforcement.md) when the org flips the switch |
 | settings.json valid JSON | CM-6 | corrupt settings silently fall back to defaults |
 | `defaultMode` vs tier | AC-6 | bypass modes are Tier 3-only; tier 3 *expects* `bypassPermissions` in its environment |
@@ -84,5 +90,17 @@ git checkout.
   "allowlist correct."
 - The interop probe tests *plain* bwrap, not Claude Code's generated profile
   ([details](../wsl-security.md#interop-inside-the-sandbox)).
+
+!!! note "About this guide's own build-host run"
+    The guide was built with the **Windows** Claude Code binary driving the
+    Pengwin distro over interop. So the v1 `claude installed` check measured the
+    *Windows* build, and the host legitimately FAILs the new Linux-native check
+    (`claude` under `/mnt/`) plus the two `wsl.conf` hardening rows (interop and
+    `appendWindowsPath` left at defaults, because hardening them would break the
+    operator's Windows-hosted `claude`/`npm`). Every other doctor check —
+    bubblewrap/socat presence, the interop probe, the sandbox/settings audit —
+    ran in real Linux bash on the real kernel and is valid. Re-run
+    `doctor.sh --tier 1` after installing a Linux-native `claude` for a clean
+    baseline.
 
 v0.3 TODOs live at the bottom of the script.

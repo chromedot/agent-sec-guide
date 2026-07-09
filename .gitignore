@@ -4,3 +4,6 @@ public/
 __pycache__/
 *.pyc
 .cache/
+# NTFS alternate-data-stream artifacts from Windows->WSL file transfer
+# (mark-of-the-web); they leak download provenance. See docs/wsl-security.md.
+*:Zone.Identifier

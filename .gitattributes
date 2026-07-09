@@ -1,0 +1,11 @@
+# Guarantee LF on every checkout regardless of platform or core.autocrlf —
+# these scripts must run under bash on Linux/macOS. Prevents a Windows editor
+# (or a Windows-hosted agent writing through the WSL bridge) from introducing
+# CRLF that silently breaks the shebang/heredocs. See docs/wsl-security.md.
+*.sh   text eol=lf
+*.py   text eol=lf
+*.json text eol=lf
+*.yml  text eol=lf
+*.md   text eol=lf
+wsl.conf.hardened text eol=lf
+Containerfile*    text eol=lf

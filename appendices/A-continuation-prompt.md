@@ -89,6 +89,33 @@ dog food) and a `.venv` (gitignored) for `mkdocs build --strict`.
    re-verified against the permission-rule matcher before enforcement
    (marked here rather than inline to keep the example clean).
 
+## SESSION-OBSERVED WSL WEAKNESSES (folded into v1.0.1, Jul 2026)
+
+The build ran with the **Windows** Claude Code binary driving the Pengwin
+distro via `wsl.exe … bash -lc`. Four things surfaced and are now in the guide:
+
+1. **Windows-binary trap** — `command -v claude` → `/mnt/c/.../npm/claude`;
+   `node` absent in-distro. Running the Windows build inside WSL bypasses all
+   Linux-side sandbox/permission controls. Added: doctor FAIL when `claude`
+   resolves under `/mnt/`; danger box in docs/quickstart/windows-wsl2.md;
+   DrvFS-quirks section in docs/wsl-security.md.
+2. **Interop escape framing sharpened** (still honest): plain bwrap does not
+   contain interop, and `allowUnsandboxedCommands`/`failIfUnavailable` are the
+   *wrong lever* (different code path) — a `danger` box now says so. The
+   real-profile-under-seccomp case is **kept UNTESTED** per house rule #7; not
+   over-claimed as "confirmed."
+3. **Zone.Identifier ADS** — seed files arrived with `*:Zone.Identifier`
+   provenance companions. Added to .gitignore; doctor WARNs; documented.
+4. **Exec bits + line endings** — Windows-side writes with `core.filemode=false`
+   recorded scripts as `100644` (would break `./doctor.sh` on a Linux clone);
+   fixed with `git update-index --chmod=+x` and a `.gitattributes` (`eol=lf`).
+   Note: line endings were already LF (no CRLF found) — `.gitattributes` is
+   preventive for future cross-platform checkouts, not a fix for existing files.
+
+Distro correction: build host is **Pengwin 13 / Debian trixie**, bubblewrap
+0.11.0 — not Ubuntu. The AppArmor userns check reads the sysctl directly, so it
+stays correct cross-distro (the key is absent here → no-warn).
+
 ## SPECS STILL IN FORCE
 
 - WSL SECURITY CONTENT: six defaults + hardening block + per-tier frame, as
@@ -106,13 +133,24 @@ dog food) and a `.venv` (gitignored) for `mkdocs build --strict`.
 
 ## NEXT-SESSION
 
-1. **Interop under the real sandbox:** on a WSL2 host with Claude Code, run a
-   sandboxed Bash command invoking `cmd.exe` with and without
-   `@anthropic-ai/sandbox-runtime` (seccomp helper) installed; update the
-   UNTESTED admonition in docs/wsl-security.md with the result.
-2. **Operator action:** decide whether to apply examples/wsl.conf.hardened on
-   the build host (breaks Windows-interop `claude`/`npm` inside the distro —
-   install native Linux node first), then re-run doctor for a clean tier 1.
+0. **Continuing on macOS** (operator is moving off the WSL2 build host). On the
+   Mac: clone the repo (exec bits now recorded correctly — verify with
+   `git ls-files --stage scripts/`), `python3 -m venv` + install
+   mkdocs-material/mermaid2, run `scripts/acceptance.sh`. macOS uses built-in
+   Seatbelt, so `doctor.sh --tier 1` should PASS clean there (no WSL findings,
+   `claude` not under `/mnt/`) — a good confirmation the guide's happy path
+   works. The WSL2-specific pages need no macOS changes.
+1. **Interop under the real sandbox** (still open, WSL2-only): on a WSL2 host,
+   run a *sandboxed* Bash command invoking `cmd.exe` with and without
+   `@anthropic-ai/sandbox-runtime` (seccomp helper); update the UNTESTED box in
+   docs/wsl-security.md. The v1.0.1 danger box states the confirmed parts
+   (plain bwrap doesn't contain interop; bypass settings don't help); this item
+   closes the real-profile remainder.
+2. **Operator action (WSL host):** decide whether to apply
+   examples/wsl.conf.hardened on that host (breaks Windows-interop
+   `claude`/`npm` inside the distro — install native Linux node first, which
+   also clears the new Windows-binary FAIL), then re-run doctor for a clean
+   tier 1.
 3. **Placeholders:** mkdocs.yml `site_url`/`repo_url` and the
    `example.gov`/`example.gitlab.io` hostnames need real values at first
    deploy; managed-settings deployment paths in docs/future-enforcement.md

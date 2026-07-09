@@ -6,6 +6,22 @@
     step below is **mandatory at every tier**, not optional polish.
     Why: [WSL2 security](../wsl-security.md).
 
+!!! danger "Verify you're running the Linux-native CLI, not the Windows build"
+    The single most common WSL2 setup mistake: `npm install -g` run from a
+    **Windows** terminal installs the Windows build of Claude Code, which then
+    appears on your WSL PATH (via `appendWindowsPath`). Launching it inside a
+    WSL tab runs a *Windows* process that drives Linux over interop —
+    **bypassing every Linux-side sandbox and permission control this guide
+    relies on.** Before every session:
+
+    ```bash
+    which claude    # must NOT start with /mnt/
+    ```
+
+    If it prints a path under `/mnt/c/...`, exit and reinstall from inside WSL
+    with a Linux Node.js: `npm install -g @anthropic-ai/claude-code`.
+    `doctor.sh` FAILs this check. Keep repos on ext4 (`~/src`), never `/mnt/c`.
+
 From PowerShell (skip what you already have):
 
 ```powershell

@@ -193,6 +193,15 @@ case "$OS" in
       else
         pass "Windows interop disabled at runtime (cmd.exe launch refused)" "AC-6"
       fi
+    fi
+    # v0.2: NTFS alternate-data-stream artifacts from a Windows->WSL file
+    # transfer (docs/wsl-security.md#drvfs-quirks). Carry HostUrl/ReferrerUrl
+    # download provenance; harmless to run but leak sources if committed.
+    if find . -maxdepth 3 -name '*:Zone.Identifier' 2>/dev/null | grep -q .; then
+      warn "Zone.Identifier ADS files present in the working tree" \
+           "delete them; add '*:Zone.Identifier' to .gitignore — they leak download provenance if committed" "SI-12"
+    else
+      pass "no Zone.Identifier ADS artifacts in the working tree" "SI-12"
     fi ;;
   wsl1)
     fail "WSL1 detected" "sandbox unsupported (no userns); wsl --set-version <distro> 2" "SC-39" ;;
@@ -208,7 +217,17 @@ esac
 
 # --- 2. Claude Code presence + config (AC-3, AC-6) ----------------------------
 if have claude; then
-  pass "claude installed ($(claude --version 2>/dev/null | head -1))" "CM-6"
+  CLAUDE_PATH=$(command -v claude 2>/dev/null)
+  case "$CLAUDE_PATH" in
+    /mnt/*)
+      # The Windows build resolved via appendWindowsPath. It runs as a Windows
+      # process driving Linux over interop — outside every Linux-side sandbox
+      # and permission control. The single most common WSL2 setup mistake.
+      fail "claude is the WINDOWS build ($CLAUDE_PATH)" \
+           "install the Linux-native CLI from INSIDE WSL2 (npm install -g @anthropic-ai/claude-code with a Linux node); the Windows binary bypasses Linux sandbox/permission enforcement" "SC-39" ;;
+    *)
+      pass "claude installed, Linux-native ($(claude --version 2>/dev/null | head -1))" "CM-6" ;;
+  esac
 else
   fail "claude not found" "npm install -g @anthropic-ai/claude-code (npm)" "CM-6"
 fi

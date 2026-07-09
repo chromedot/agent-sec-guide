@@ -113,10 +113,40 @@ binaries: the interop handoff runs over a Unix socket, which the sandbox
 blocks (per docs, Jul 2026) — noting that Unix-socket blocking comes from the
 **optional** seccomp filter (`@anthropic-ai/sandbox-runtime`).
 
-!!! warning "Empirical results (this host) — partially UNTESTED against the real sandbox"
-    Tested Jul 2026 on one WSL2 host (kernel 6.6.87.2-microsoft-standard-WSL2,
-    Ubuntu-family distro, bubblewrap from the distro repo), using hand-rolled
-    `bwrap` invocations — **not** Claude Code's actual generated sandbox
+!!! danger "Interop is a code-execution channel out of the Linux sandbox (observed Jul 2026)"
+    Two things are confirmed on this host, and both matter more than the
+    sandbox settings people reach for first:
+
+    - **Plain bubblewrap does not contain interop.** A hand-rolled `bwrap` with
+      the interop socket exposed launched `cmd.exe` from inside the sandbox
+      (evidence in the box below). Any sandboxed process that can reach
+      `/run/WSL/*_interop` can cause code execution on the Windows host,
+      *outside* every Linux namespace.
+    - **`allowUnsandboxedCommands: false` and `failIfUnavailable: true` do not
+      address this.** Those settings govern Claude Code's escape-hatch
+      *fallback* (`dangerouslyDisableSandbox`); an interop exec never travels
+      that path, so strict-sandbox mode does not close the channel. Containment
+      depends solely on whether the interop socket is hidden or its `connect()`
+      blocked — which on Linux is the job of the **optional** seccomp filter
+      (`@anthropic-ai/sandbox-runtime`), not of bwrap alone.
+
+    Corroborating observation: the agent that built this repository ran as the
+    **Windows** Claude Code binary and executed every shell command via
+    `wsl.exe -d <distro> bash -lc …` — the harness itself re-entered WSL from
+    the Windows side, entirely outside any Linux sandbox. On WSL2 the
+    Windows/Linux exec boundary is porous by construction.
+
+    **Mitigation, regardless of sandbox state:** `[interop] enabled = false` in
+    `/etc/wsl.conf`. The tradeoff is real — no `wsl.exe`, no Windows binaries on
+    the Linux PATH — but the channel then exists for neither sandboxed nor
+    unsandboxed commands. This is a structural reason WSL2 is not an approved
+    [Tier 3 substrate](#tier-3-wsl2-is-not-an-approved-substrate).
+
+!!! warning "What remains UNTESTED against the real sandbox"
+    Tested Jul 2026 on this WSL2 host (kernel 6.6.87.2-microsoft-standard-WSL2,
+    **Pengwin 13 / Debian trixie**, bubblewrap 0.11.0 from the distro repo),
+    using hand-rolled `bwrap` invocations — **not** Claude Code's actual
+    generated sandbox
     profile:
 
     1. **Plain bwrap does NOT block interop.** With a full root bind
@@ -136,6 +166,32 @@ blocks (per docs, Jul 2026) — noting that Unix-socket blocking comes from the
     filter installed. Until someone runs that test, defense in depth decides:
     **disable interop in `wsl.conf` regardless** — then the channel doesn't
     exist for sandboxed *or* unsandboxed commands.
+
+## DrvFS quirks: files and tools that cross the Windows→Linux line { #drvfs-quirks }
+
+Three artifacts we hit building this guide — none of them WSL *bugs*, all
+consequences of Windows tools writing into the distro:
+
+- **`filename:Zone.Identifier` companion files.** Files that transit from
+  Windows to WSL2 via Explorer, VS Code, or drag-and-drop carry their NTFS
+  alternate data stream ("mark of the web") materialized as a real file holding
+  `HostUrl`/`ReferrerUrl` provenance. Harmless to run, but they leak *where you
+  downloaded something from* if committed or shared. Add `*:Zone.Identifier` to
+  `.gitignore`; `doctor.sh` WARNs if any sit in the working tree.
+- **Executable bits do not survive Windows-side writes.** When a Windows
+  process writes into the distro (an editor, or an agent running as the Windows
+  binary), git often sees `core.filemode=false` and records scripts as
+  `100644`; `./script.sh` then fails with *permission denied* on a fresh Linux
+  clone. Restore with `git update-index --chmod=+x script.sh`, keep repos on
+  ext4, and commit a `.gitattributes` with `eol=lf` so line endings survive the
+  same trip.
+- **The Windows-binary trap** (the big one). `npm install -g` from a Windows
+  terminal installs the **Windows** build of a CLI, which then sits on the WSL
+  PATH via `appendWindowsPath`. Running it inside WSL executes a Windows process
+  that drives Linux over interop — bypassing every Linux-side sandbox and
+  permission control. Always `which claude` before a session; if it starts with
+  `/mnt/`, reinstall from a Linux shell. See the
+  [WSL2 quickstart warning](quickstart/windows-wsl2.md); `doctor.sh` FAILs it.
 
 ## Frame per tier
 
