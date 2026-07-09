@@ -37,7 +37,7 @@ sudo apt-get install bubblewrap socat
 npm install -g @anthropic-ai/claude-code
 
 # MANDATORY hardening — copy the repo's hardened wsl.conf:
-sudo cp /path/to/agentic-coding-guide/examples/wsl.conf.hardened /etc/wsl.conf
+sudo cp examples/wsl.conf.hardened /etc/wsl.conf
 ```
 
 Back in PowerShell, restart WSL to apply, then verify inside the distro:

@@ -116,6 +116,42 @@ Distro correction: build host is **Pengwin 13 / Debian trixie**, bubblewrap
 0.11.0 — not Ubuntu. The AppArmor userns check reads the sysctl directly, so it
 stays correct cross-distro (the key is absent here → no-warn).
 
+## PRE-ROLLOUT HARDENING (v1.0.2, Jul 2026)
+
+Assessment-driven pass (rollout-readiness) plus Gemini 3.1 Pro verification of
+`(verify)` claims. Verified against primary docs where load-bearing:
+
+1. **Managed-settings Windows path fixed** — was legacy
+   `C:\ProgramData\ClaudeCode\`; correct path is
+   `C:\Program Files\ClaudeCode\managed-settings.json` (legacy unsupported as
+   of **v2.1.75**, early 2026; confirmed against docs). macOS/Linux unchanged.
+2. **Bypass-ban key honesty** — `disableBypassPermissionsMode` is NOT in the
+   public settings reference (Jul 2026). Kept in the example but marked
+   `(verify)` in future-enforcement.md; added `allowManagedPermissionRulesOnly:
+   true` (documented, confirmed) as the real lever. **NEXT: confirm the exact
+   bypass-disable key for the deployed version.**
+3. **Network default-deny preempt** — new tip box in tier1.md (+ scientist
+   section): first `npm/pip/conda/cargo` run prompts once; how to pre-allow
+   registries via `sandbox.network.allowedDomains`. Top expected support ticket.
+4. **Scientist confidentiality gap** — personas.md now covers `denyRead` +
+   `Read(...)` deny for sensitive datasets (default sandbox read = whole
+   machine), not just `denyWrite` for integrity.
+5. **SSH-through-sandbox** marked `(verify)` in tier2.md with the
+   `excludedCommands: ["ssh"]` fallback — raw SSH through the HTTP/SOCKS proxy
+   is unconfirmed.
+6. **New governance.md** — ownership table, Tier 3 request checklist, exception
+   process, tier self-triage. Contains `<TODO>` contacts to fill before publish.
+7. **Placeholders** — `/path/to/…` copy commands made repo-relative; deploy-time
+   placeholder checklist added to future-enforcement.md. `example.gov`/`USAi`/
+   `mkdocs.yml` URLs remain intentional stand-ins (listed in the checklist).
+8. **Appendix B** — Cline/Copilot/Gemini/Codex claims verified Jul 2026
+   (secondary source). Notable: **Codex added native-Windows sandboxing (OS
+   tokens + filesystem ACLs, May 2026)** — the one tool here with OS-enforced
+   isolation on native Windows; Gemini uses `GEMINI_SANDBOX`/`GEMINI_YOLO_MODE`;
+   Copilot uses `chat.tools.terminal.autoApprove` + Docker Sandboxes/Dev
+   Containers; Cline is Plan/Act + YOLO Mode, no OS sandbox.
+9. **Index masthead** — "verified against v2.1.197 / Jul 2026" abstract box.
+
 ## SPECS STILL IN FORCE
 
 - WSL SECURITY CONTENT: six defaults + hardening block + per-tier frame, as
@@ -151,13 +187,20 @@ stays correct cross-distro (the key is absent here → no-warn).
    `claude`/`npm` inside the distro — install native Linux node first, which
    also clears the new Windows-binary FAIL), then re-run doctor for a clean
    tier 1.
-3. **Placeholders:** mkdocs.yml `site_url`/`repo_url` and the
-   `example.gov`/`example.gitlab.io` hostnames need real values at first
-   deploy; managed-settings deployment paths in docs/future-enforcement.md
-   are marked (verify) — confirm against current enterprise docs.
-4. **Appendix B refresh:** most non-Claude tool claims are (verify) by
-   design; date-verify Gemini/Codex sandbox details if anyone starts using
-   them seriously.
+3. **Placeholders (checklist now in future-enforcement.md):** fill `<TODO>`
+   contacts in governance.md; set real `mkdocs.yml` `site_url`/`repo_url`; swap
+   `example.gov`/`USAi` endpoints. Managed-settings paths are now verified/fixed
+   (Windows → `C:\Program Files\ClaudeCode\`).
+4. **Confirm the bypass-disable managed key** (`disableBypassPermissionsMode`
+   or its current equivalent) against the deployed Claude Code version — it is
+   the one shipped example key not in the public settings reference. Appendix B
+   tool claims are verified Jul 2026 (secondary source); re-date if >3 months.
+9. **Run `doctor.sh` on macOS and plain (non-WSL) Linux** before rollout — it
+   has only executed on WSL2/Pengwin. Logic looks portable (bash 3.2 `/dev/tcp`,
+   BSD-compatible `find`, `/proc` reads guarded), but it is unproven off-WSL;
+   the macOS branch (`sandbox-exec` check) is untested. The operator's Mac move
+   is the natural place (see item 0).
+10. **Verify SSH-through-sandbox** at Tier 2 (item marked (verify) in tier2.md).
 5. **doctor v0.3:** parse the CLI's actual resolved sandbox config; self-update
    via release tag; read Cline/Copilot auto-approve settings, not just
    presence; PowerShell port for native-Windows Tier 1 users.

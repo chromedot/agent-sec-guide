@@ -26,7 +26,7 @@ Copy the Tier 1 settings into your project and commit them:
 
 ```powershell
 mkdir .claude -Force
-copy \path\to\agentic-coding-guide\examples\settings.tier1.json .claude\settings.json
+copy examples\settings.tier1.json .claude\settings.json   # from your clone of this repo
 ```
 
 That's the whole quickstart. Constraints below the fold.
@@ -57,6 +57,18 @@ That's the whole quickstart. Constraints below the fold.
 | OS sandbox (Oct 2025) | ✘ | ✔ |
 | Egress allowlist for Bash | ✘ | ✔ |
 | Tier ceiling | 1 | 2 ([3 is off-WSL](../tiers/tier3.md)) |
+
+!!! tip "Native-Windows shop that genuinely needs remote reach (Tier 2)?"
+    If IT policy or VDI rules out WSL2 but your work needs the agent to reach
+    off-box systems, don't run the remote work from the unsandboxed Windows
+    host. Instead, **SSH/RDP into a Linux dev box (or VM) and run the agent
+    there** — you inherit that box's sandbox and egress controls and get a real
+    [Tier 2](../tiers/tier2.md) posture. Keep the native-Windows Claude Code for
+    local Tier 1 editing only. (Emerging alternative: some tools now have an
+    OS-enforced sandbox on native Windows — e.g. Codex's token/ACL sandbox,
+    May 2026, per [Appendix B](../appendices/B-other-tools.md) — but Claude Code
+    is not among them as of Jul 2026.) Anything outside this belongs in the
+    [exception process](../governance.md#how-to-request-an-exception).
 
 ## Next steps
 

@@ -71,6 +71,7 @@ nav:
       - Tier 3 — Full autonomy: tiers/tier3.md
       - Graduation triggers: tiers/graduation.md
   - Personas: personas.md
+  - Governance & how to ask: governance.md
   - Deep guides:
       - WSL2 security: wsl-security.md
       - Tier 3 with Podman: tier3-podman.md

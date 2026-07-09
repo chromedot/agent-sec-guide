@@ -7,13 +7,15 @@
       "Read(~/.ssh/**)",
       "Read(~/.aws/**)",
       "Bash(cat ~/.ssh/*)",
-      "Bash(cat *.env*)"
+      "Bash(cat .env*)"
     ],
+    "allowManagedPermissionRulesOnly": true,
     "disableBypassPermissionsMode": "disable"
   },
   "sandbox": {
     "enabled": true,
     "failIfUnavailable": true,
+    "allowUnsandboxedCommands": false,
     "credentials": {
       "files": [
         { "path": "~/.ssh", "mode": "deny" },

@@ -130,6 +130,18 @@ lists, implemented in the harness rather than the prompt. A working reference
 implementation ships in this repo: `examples/hooks/validate_remote_cmd.py`
 (run `--self-test` to see what it enforces).
 
+!!! warning "Does SSH actually work *through* the sandbox? Verify before you rely on it"
+    The sandbox routes network traffic through an HTTP/SOCKS proxy with a
+    domain allowlist. Whether a raw `ssh` TCP session on port 22 traverses that
+    proxy cleanly is **`(verify)`** against your Claude Code version — several
+    CLIs (`gh`, `gcloud`, `terraform`) are documented as needing
+    `excludedCommands` under the sandbox (per docs, Jul 2026), and `ssh` may be
+    the same. If sandboxed `ssh` fails, the supported fallback is to run it
+    *outside* the sandbox via `sandbox.excludedCommands` (`["ssh"]`) — you keep
+    the per-command **permission** prompt and the PreToolUse hook as your
+    Tier 2 gate, you just don't get the sandbox proxy on that one command. Test
+    a no-op `ssh agent-ops@bastion … true` before your first real change window.
+
 !!! tip "Newer credential protections worth adopting (2026)"
     `sandbox.credentials` (v2.1.187, 2026) declares credential files and env
     vars to protect from sandboxed commands: file paths are read-denied and

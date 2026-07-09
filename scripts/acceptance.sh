@@ -51,10 +51,23 @@ else
 fi
 
 step "4. no page requires Docker Desktop"
-# every mention must be a negative ("no/not/never Docker Desktop", "no licenses")
-if grep -rin "docker desktop" README.md docs appendices examples scripts 2>/dev/null \
-   | grep -v "^scripts/acceptance.sh:" \
-   | grep -viE "no [a-z ]*docker desktop|not docker desktop|never docker desktop|no licenses|requires docker desktop anywhere"; then
+# Every mention must be a negative ("no/not/never Docker Desktop", "no licenses").
+# Flatten each file's whitespace first so a line-wrapped "no Docker Desktop"
+# can't be mis-read as a positive. scripts/ is excluded (this file holds the
+# patterns). Extract each mention with up to 5 preceding words for context.
+dd_hits=""
+while IFS= read -r f; do
+  [ -n "$f" ] || continue
+  dd_hits="$dd_hits
+$(tr '\n\t' '  ' < "$f" | tr -s ' ' | grep -oiE "([a-z]+ ){0,5}docker desktop" | sed "s|^|$f: |")"
+done <<EOF
+$(grep -rilE "docker +desktop" README.md docs appendices examples 2>/dev/null)
+EOF
+dd_bad=$(printf '%s\n' "$dd_hits" \
+  | grep -iE "docker desktop" \
+  | grep -viE "no [a-z ]*docker desktop|not docker desktop|never docker desktop|no licenses?|no [a-z ]*docker desktop license|requires docker desktop anywhere")
+if [ -n "$dd_bad" ]; then
+  printf '%s\n' "$dd_bad"
   bad "positive Docker Desktop reference found (above)"
 else
   ok "Docker Desktop appears only in negative statements"

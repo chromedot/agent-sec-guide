@@ -9,6 +9,14 @@ This guide is optimized for **ease of implementation and low maintenance over
 completeness**. It demands nothing beyond built-in tooling until Tier 3.
 No Docker Desktop, anywhere, at any tier.
 
+!!! abstract "Verified against Claude Code v2.1.197; docs & changelog as of Jul 2026"
+    Product-feature claims carry a date in parentheses and were checked against
+    the [sandboxing docs](https://code.claude.com/docs/en/sandboxing),
+    [settings reference](https://code.claude.com/docs/en/settings), and the
+    changelog on that date. This tooling changes monthly — re-verify anything
+    older than ~3 months, and treat `(verify)` markers as "confirm before you
+    rely on it." Found something stale? [Governance → report a problem](governance.md#how-to-report-a-problem-or-contribute-a-fix).
+
 !!! note "The core principle"
     **Technical controls must scale inversely with human oversight.** When a
     human reviews every agent action, the human *is* the control — the tooling's

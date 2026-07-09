@@ -187,6 +187,34 @@ Project `.claude/settings.json` — commit this so the whole team inherits it
 recognizes shell operators — `Bash(safe-cmd *)` will not auto-approve
 `safe-cmd && evil`.)
 
+!!! tip "Your first build or install will pause for a network prompt — this is expected"
+    The sandbox pre-allows **no** network domains (per docs, Jul 2026). The
+    first time a command needs a new host — `npm install` hitting
+    `registry.npmjs.org`, `pip`/`conda` hitting PyPI/conda, `cargo`/`go`
+    fetching crates/modules — Claude Code prompts once, and (v2.1.191, 2026)
+    remembers your Yes for the rest of the session. This is the sandbox working,
+    not breaking. To skip the prompts on a trusted project, pre-allow your
+    registries in settings:
+
+    ```json
+    {
+      "sandbox": {
+        "enabled": true,
+        "network": {
+          "allowedDomains": [
+            "registry.npmjs.org",
+            "pypi.org", "files.pythonhosted.org",
+            "conda.anaconda.org", "repo.anaconda.com"
+          ]
+        }
+      }
+    }
+    ```
+
+    Add only the registries you actually use — a narrow allowlist is the point
+    (CM-7). Scientists: the conda/PyPI entries above are the ones you'll want;
+    see [Personas → Scientist](../personas.md#scientist-analyst).
+
 ## Working posture
 
 - **Unfamiliar codebase or design discussion → `plan` mode.** Structurally

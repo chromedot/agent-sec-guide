@@ -36,11 +36,22 @@ different surface:
   not the world: `Bash(conda run -n analysis *)`, `Bash(python -m pytest:*)`.
 - **Notebooks:** agents edit `.ipynb` like any file — permission prompts apply.
   Prefer `plan` mode while exploring someone else's notebook.
-- **Shared datasets must stay read-only.** This is the scientist-specific
-  control: the sandbox (Oct 2025) limits *writes* to the working directory by
-  default, so a dataset directory outside your project is already
-  write-protected at the OS level. Make it explicit anyway — explicit denies
-  survive someone later widening `allowWrite`:
+- **Shared datasets: protect *integrity* and *confidentiality*.** Two different
+  risks, two different controls, and the confidentiality one is the one people
+  miss:
+    - *Integrity (don't overwrite my data):* the sandbox (Oct 2025) already
+      limits **writes** to the working directory, so a dataset dir outside your
+      project is write-protected by default — make it explicit with
+      `sandbox.filesystem.denyWrite` anyway (explicit denies survive someone
+      later widening `allowWrite`).
+    - *Confidentiality (don't leak my data):* by default the sandbox grants
+      **read** access to the *entire machine* minus denied paths (per docs,
+      Jul 2026). If your datasets are sensitive (PII, embargoed, licensed),
+      that default lets sandboxed Bash read them. Add `sandbox.credentials` /
+      `sandbox.filesystem.denyRead` for the data tree, **and** a `Read(...)`
+      permission deny so the model's own Read tool (which doesn't pass through
+      the sandbox) can't open them either. Pair that with the egress allowlist
+      so even a read can't leave the box.
 
 ```json
 {
@@ -52,6 +63,7 @@ different surface:
     ],
     "deny": [
       "Read(./.env)", "Read(~/.aws/**)",
+      "Read(/data/restricted/**)",
       "Edit(/data/shared/**)",
       "Bash(curl:*)", "Bash(wget:*)"
     ]
@@ -59,17 +71,23 @@ different surface:
   "sandbox": {
     "enabled": true,
     "filesystem": {
-      "denyWrite": ["/data/shared", "~/datasets"]
+      "denyWrite": ["/data/shared", "~/datasets"],
+      "denyRead": ["/data/restricted"]
+    },
+    "network": {
+      "allowedDomains": ["pypi.org", "files.pythonhosted.org", "conda.anaconda.org"]
     }
   }
 }
 ```
 
-`sandbox.filesystem.denyWrite` blocks every sandboxed process — including
-compiled code your notebook calls — from touching the dataset tree (enforced at
-the OS, per docs Jul 2026); the `Edit(/data/shared/**)` deny covers the agent's
-native file tools, which do not pass through the sandbox. Two directions, as
-always.
+`denyWrite` blocks every sandboxed process — including compiled code your
+notebook calls — from *modifying* the dataset tree; `denyRead` +
+`Read(/data/restricted/**)` block *reading* a sensitive tree from both the
+sandbox and the model's native Read tool (two directions, as always). The
+`allowedDomains` entries pre-allow your package registries so `conda`/`pip`
+installs don't stop for a prompt — see
+[Tier 1 → your first build](tiers/tier1.md#quickstart-5-minutes).
 
 !!! tip "Scientists' graduation trigger"
     The moment your agent holds a key to a shared database or an internal data

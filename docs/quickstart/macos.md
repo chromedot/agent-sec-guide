@@ -21,7 +21,7 @@ Copy the Tier 1 settings into your project and commit them:
 
 ```bash
 mkdir -p .claude
-cp /path/to/agentic-coding-guide/examples/settings.tier1.json .claude/settings.json
+cp examples/settings.tier1.json .claude/settings.json
 ```
 
 Verify:
