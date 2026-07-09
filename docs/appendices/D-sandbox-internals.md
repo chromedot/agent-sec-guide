@@ -1,0 +1,1 @@
+--8<-- "appendices/D-sandbox-internals.md"

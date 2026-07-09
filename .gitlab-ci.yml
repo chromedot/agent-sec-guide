@@ -1,0 +1,41 @@
+# GitLab Pages build for the agentic-coding-guide mkdocs-material site.
+# Publishes to public/ on the default branch; shellchecks scripts/ and
+# validates examples/ JSON on every branch.
+
+stages:
+  - lint
+  - deploy
+
+shellcheck:
+  stage: lint
+  image: koalaman/shellcheck-alpine:stable
+  script:
+    - shellcheck scripts/doctor.sh
+  rules:
+    - changes:
+        - scripts/**/*
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+
+validate-examples:
+  stage: lint
+  image: python:3.12-slim
+  script:
+    # jq-equivalent JSON validation with zero extra deps in the image
+    - for f in examples/*.json; do python3 -m json.tool "$f" > /dev/null && echo "OK $f"; done
+    - python3 examples/hooks/validate_remote_cmd.py --self-test
+  rules:
+    - changes:
+        - examples/**/*
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+
+pages:
+  stage: deploy
+  image: python:3.12-slim
+  script:
+    - pip install mkdocs-material mkdocs-mermaid2-plugin
+    - mkdocs build --strict --site-dir public
+  artifacts:
+    paths:
+      - public
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'

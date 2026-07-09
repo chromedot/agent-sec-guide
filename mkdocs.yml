@@ -1,0 +1,82 @@
+site_name: Agentic Coding Security Guide
+site_description: >-
+  Tiered security guidance for agentic coding tools (Claude Code as reference
+  implementation), mapped to NIST SP 800-53 Rev. 5.
+site_url: https://example.gitlab.io/agentic-coding-guide/
+repo_url: https://gitlab.example.com/agentic-coding-guide
+edit_uri: ""
+
+theme:
+  name: material
+  palette:
+    - scheme: default
+      primary: blue grey
+      accent: deep orange
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+    - scheme: slate
+      primary: blue grey
+      accent: deep orange
+      toggle:
+        icon: material/brightness-4
+        name: Switch to light mode
+  features:
+    - navigation.tabs
+    - navigation.sections
+    - navigation.top
+    - navigation.footer
+    - content.tabs.link
+    - content.code.copy
+    - toc.follow
+
+plugins:
+  - search
+  - mermaid2
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.details
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.inlinehilite
+  - pymdownx.snippets:
+      base_path:
+        - .
+        - docs
+      check_paths: true
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:mermaid2.fence_mermaid_custom
+  - pymdownx.tabbed:
+      alternate_style: true
+
+nav:
+  - Home: index.md
+  - Quickstart:
+      - macOS: quickstart/macos.md
+      - Linux: quickstart/linux.md
+      - Windows (WSL2): quickstart/windows-wsl2.md
+      - Windows (native): quickstart/windows-native.md
+  - Tiers:
+      - Tier 1 — Local, built-in security: tiers/tier1.md
+      - Tier 2 — Remote reach, scoped creds: tiers/tier2.md
+      - Tier 3 — Full autonomy: tiers/tier3.md
+      - Graduation triggers: tiers/graduation.md
+  - Personas: personas.md
+  - Deep guides:
+      - WSL2 security: wsl-security.md
+      - Tier 3 with Podman: tier3-podman.md
+      - Future enforcement: future-enforcement.md
+  - Appendices:
+      - A — Continuation prompt: appendices/A-continuation-prompt.md
+      - B — Other tools: appendices/B-other-tools.md
+      - C — doctor.sh: appendices/C-doctor.md
+      - D — Sandbox internals: appendices/D-sandbox-internals.md

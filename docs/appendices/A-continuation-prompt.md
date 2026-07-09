@@ -1,0 +1,1 @@
+--8<-- "appendices/A-continuation-prompt.md"
