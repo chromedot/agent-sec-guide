@@ -1,0 +1,31 @@
+# examples/Containerfile.tier3 — minimal Tier 3 agent-runner image
+# Build:  podman build -f examples/Containerfile.tier3 -t agent-tier3 .
+# Run:    examples/podman-run-tier3.sh
+# Docs:   docs/tier3-podman.md
+#
+# Pin this digest to your mirror's vetted image and rebuild on your patch
+# cadence — the image is part of the CM-6 baseline.
+FROM docker.io/library/node:22-bookworm-slim
+
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends \
+      git ca-certificates ripgrep \
+ && rm -rf /var/lib/apt/lists/*
+
+# Claude Code CLI (Feb 2025). Version-pin per your baseline instead of latest.
+RUN npm install -g @anthropic-ai/claude-code
+
+# Non-root user is REQUIRED: --dangerously-skip-permissions refuses to run as
+# root outside a recognized sandbox (per docs, Jul 2026).
+RUN useradd --create-home --shell /bin/bash agent
+USER agent
+WORKDIR /workspace
+
+# Bake the Tier 3 policy in read-only: bypassPermissions + deny rules +
+# strict sandbox (allowUnsandboxedCommands=false, failIfUnavailable=true).
+COPY --chown=agent:agent settings.tier3.json /home/agent/.claude/settings.json
+COPY --chown=agent:agent hooks/validate_remote_cmd.py /opt/agent/hooks/validate_remote_cmd.py
+
+# The gateway key and base URL arrive at run time via -e; nothing secret is
+# baked into a layer (IA-5).
+ENTRYPOINT ["claude"]

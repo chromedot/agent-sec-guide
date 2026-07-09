@@ -1,0 +1,24 @@
+# examples/wsl.conf.hardened — apply at EVERY tier on WSL2
+# Install: sudo cp wsl.conf.hardened /etc/wsl.conf && (PowerShell) wsl --shutdown
+# Rationale, claim by claim: docs/wsl-security.md
+# Audited by: scripts/doctor.sh (AC-6 / SC-7 checks)
+
+[interop]
+# Linux processes may NOT execute Windows binaries (cmd.exe, powershell.exe).
+# Closes the binfmt sandbox-adjacent bypass channel.
+# Ref: https://documentation.ubuntu.com/wsl/stable/explanation/security-overview/
+enabled = false
+# Windows PATH is NOT appended to the Linux PATH — no Windows executables
+# silently reachable by the agent.
+appendWindowsPath = false
+
+[automount]
+# Tier 1/2: mount Windows drives read-only with POSIX metadata.
+#   An unsandboxed or escaped agent cannot write into the Windows profile.
+# Tier 3: use `enabled = false` instead (no Windows mounts at all) — but note
+#   WSL2 is NOT an approved Tier 3 substrate (docs/wsl-security.md).
+options = "metadata,ro"
+
+[boot]
+# Required by some distros' service packaging; harmless otherwise.
+systemd = true

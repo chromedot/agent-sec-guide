@@ -107,9 +107,16 @@ approval gate (SC-7 at the session level). Add hooks for tool validation
   },
   "hooks": {
     "PreToolUse": [
-      { "matcher": "Bash",
-        "command": "python3 ~/.claude/validate_remote_cmd.py",
-        "timeout": 5000 }
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 ~/.claude/hooks/validate_remote_cmd.py",
+            "timeout": 10
+          }
+        ]
+      }
     ]
   }
 }
